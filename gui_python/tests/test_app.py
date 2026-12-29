@@ -1217,6 +1217,22 @@ class InterchangeTests(WindowTestCase):
         self.assertIsNotNone(model.points, "the scan produced no cloud to save")
         return model
 
+    def test_the_file_menu_asks_which_file(self):
+        window = self.open_window()
+        self.a_model(window)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "scan.ply"
+            with mock.patch.object(app.QFileDialog, "getSaveFileName",
+                                   return_value=(str(path), "")) as ask:
+                window.save_item.trigger()
+            ask.assert_called_once()
+            self.assertTrue(path.exists())
+            with mock.patch.object(app.QFileDialog, "getOpenFileName",
+                                   return_value=(str(path), "")) as ask:
+                window.open_item.trigger()
+            ask.assert_called_once()
+        self.assertEqual(window.model_panel.models.count(), 2)
+
     def test_a_scan_can_be_saved_and_opened_again(self):
         window = self.open_window()
         model = self.a_model(window)
@@ -1743,6 +1759,16 @@ class MarkerSheetTests(WindowTestCase):
         help_menu = next(m for m in window.menuBar().actions() if m.text() == "&Help")
         names = [a.text() for a in help_menu.menu().actions() if a.text()]
         self.assertIn("Printable &marker sheet…", names)
+
+    def test_the_menu_item_asks_where_to_save_it(self):
+        window = self.open_window()
+        help_menu = next(m for m in window.menuBar().actions() if m.text() == "&Help")
+        offered = next(a for a in help_menu.menu().actions()
+                       if a.text() == "Printable &marker sheet…")
+        with mock.patch.object(app.QFileDialog, "getSaveFileName",
+                               return_value=("", "")) as ask:
+            offered.trigger()
+        ask.assert_called_once()
 
     def test_the_sheet_ships_with_the_app(self):
         from common import MARKER_SHEETS

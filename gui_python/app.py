@@ -805,7 +805,9 @@ class MainWindow(QMainWindow):
 
         def item(text: str, slot, shortcut: str = "", tip: str = "") -> QAction:
             action = QAction(text, self)
-            action.triggered.connect(slot)
+            # Qt passes whether the item is checked, which a slot with an
+            # optional path would take for the path.
+            action.triggered.connect(lambda _checked=False: slot())
             if shortcut:
                 action.setShortcut(QKeySequence(shortcut))
             if tip:
