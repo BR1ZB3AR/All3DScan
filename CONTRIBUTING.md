@@ -39,6 +39,9 @@ calibration, metric depth generation, and continuous reconstruction work.
 
 ## Building and testing
 
+The app and its engine: build and test them as the README says, under
+[Build and run](README.md#build-and-run). The older C++ app:
+
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON -DBUILD_TESTS=ON
 cmake --build build --parallel

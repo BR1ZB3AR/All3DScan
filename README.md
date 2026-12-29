@@ -239,4 +239,4 @@ procedure. That is what it takes for another scanner to scan live.
 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before submitting code or captures.
 The repository includes hardware-support and bug-report issue templates, and
-an Ubuntu 24.04 workflow that builds and tests the older C++ app.
+an Ubuntu 24.04 workflow that builds and tests the app and the older C++ one.
