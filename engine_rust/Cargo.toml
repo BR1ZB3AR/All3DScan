@@ -10,6 +10,7 @@
 name = "all3dscan_engine"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.89" # nalgebra and wide need it
 description = "All3DScan processing engine: C++ sensor bridge (cxx) and Python module (PyO3)"
 license = "MIT"
 repository = "https://github.com/BR1ZB3AR/All3DScan"
