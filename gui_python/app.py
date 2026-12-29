@@ -2069,6 +2069,8 @@ def run_smoke_test(app: QApplication, window: MainWindow, frames: int = 30) -> N
             print(f"first frame: points {frame.points.shape}, depth {frame.depth_mm.shape}, "
                   f"ir {frame.ir.shape}, rgb {frame.rgb.shape}", flush=True)
         if window.frames == frames:
+            # Once: a frame that lands after the scan ends does not add to the count.
+            window._worker.frame_ready.disconnect(on_frame)
             QTimer.singleShot(0, complete)
 
     def complete() -> None:
