@@ -1255,6 +1255,7 @@ fn write_asc(out: &mut impl Write, scene: &Scene) -> Fallible<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     fn cloud() -> Scene {
         Scene {
@@ -1280,10 +1281,12 @@ mod tests {
 
     /// Writes a scene and reads it back, through a real file.
     fn round_trip(scene: &Scene, format: Format) -> Scene {
+        // The tests run side by side, so each takes a directory of its own.
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "all3dscan-interchange-{}-{:?}",
+            "all3dscan-interchange-{}-{}",
             std::process::id(),
-            format
+            NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let path = with_extension(&dir.join("scene"), format);

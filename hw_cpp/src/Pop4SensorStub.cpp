@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "all3dscan/Pop4Sensor.h"
+#include "protocol/ScannerProtocol.h" // whole, for ~unique_ptr<IScannerProtocol>
 
 namespace all3dscan::hw {
 

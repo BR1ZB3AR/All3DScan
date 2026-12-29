@@ -10,7 +10,7 @@
 //! CUDA stereo matcher when nvcc is found (ALL3DSCAN_CUDA_ARCH picks the GPU,
 //! "native" by default) and its CPU matcher otherwise. That backend needs
 //! libusb-1.0; without it, the POP 4 is compiled out and opening one says so.
-//! libturbojpeg, when found, decodes the colour camera.
+//! libturbojpeg 3, when found, decodes the colour camera.
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -81,6 +81,7 @@ fn main() {
             .std("c++17")
             .file(hw_cpp.join("src/Pop4SensorStub.cpp"))
             .include(hw_cpp.join("include"))
+            .include(&legacy)
             .compile("all3dscan_pop4");
         rerun_if_changed(&[&hw_cpp, &fusion_cpp, &mesh_cpp, &legacy.join("processing")]);
         return;
@@ -109,13 +110,14 @@ fn main() {
         );
     let turbojpeg = pkg_config::Config::new()
         .cargo_metadata(false)
+        .atleast_version("3.0") // the tj3 functions
         .probe("libturbojpeg")
         .ok();
     if let Some(turbojpeg) = &turbojpeg {
         pop4.define("ALL3DSCAN_HAVE_TURBOJPEG", "1")
             .includes(&turbojpeg.include_paths);
     } else {
-        println!("cargo:warning=libturbojpeg not found: POP 4 frames will have no colour");
+        println!("cargo:warning=libturbojpeg 3 not found: POP 4 frames will have no colour");
     }
     let nvcc = find_nvcc();
     if nvcc.is_none() {

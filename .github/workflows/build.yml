@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   ubuntu:
     runs-on: ubuntu-24.04
@@ -14,10 +17,52 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential cmake qtbase5-dev libusb-1.0-0-dev \
-            catch2 nlohmann-json3-dev python3
+            libturbojpeg0-dev catch2 nlohmann-json3-dev python3
       - name: Configure
         run: cmake -S . -B build -DBUILD_TESTING=ON -DBUILD_TESTS=ON
       - name: Build
         run: cmake --build build --parallel
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  app:
+    name: App (Python ${{ matrix.python }}, Rust ${{ matrix.rust }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest of each that works, with a TurboJPEG too old to use.
+          - { python: "3.11", rust: "1.89", packages: libturbojpeg0-dev }
+          - { python: "3.14", rust: stable }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config libusb-1.0-0-dev nlohmann-json3-dev \
+            xvfb libegl1 libgl1 libgl1-mesa-dri libopengl0 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 \
+            libxcb-xkb1 libxkbcommon-x11-0 ${{ matrix.packages }}
+          rustup toolchain install ${{ matrix.rust }} --profile minimal
+          rustup default ${{ matrix.rust }}
+      - name: Build
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install maturin
+          .venv/bin/maturin develop --release
+      - name: Test the engine
+        run: |
+          (cd engine_rust && LD_LIBRARY_PATH="$pythonLocation/lib" cargo test --release)
+          .venv/bin/python -m unittest discover -s engine_rust/tests
+      - name: Test the window
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" \
+            .venv/bin/python -m unittest discover -s gui_python/tests
+          xvfb-run -a -s "-screen 0 1600x1000x24" \
+            .venv/bin/python gui_python/app.py --smoke-test

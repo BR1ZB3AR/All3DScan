@@ -889,10 +889,11 @@ class Pop4Tests(WindowTestCase):
         blank = BlankFrame(full)
         self.pop4.capture_frame = lambda voxel_mm=None, timeout_ms=2000: blank
         window.scan_panel.new_scan()
-        wait_until(lambda: window.frames >= app.MainWindow.LOW_COVERAGE_FRAMES)
-        self.assertEqual(window._coverage.text(), "Coverage: 0.0%")
+        # Not a count of frames: the preview may have a good one on its way.
         warning = window.viewport.warning
-        self.assertFalse(warning.isHidden())
+        wait_until(lambda: not warning.isHidden())
+        self.assertGreaterEqual(window.frames, app.MainWindow.LOW_COVERAGE_FRAMES)
+        self.assertEqual(window._coverage.text(), "Coverage: 0.0%")
         self.assertIn("Only 0 points a frame", warning.text())
         self.assertIn("250–500 mm away", warning.text())  # the preset's distance band
         self.assertIn("too dark", warning.text())

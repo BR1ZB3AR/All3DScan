@@ -117,22 +117,24 @@ scanner's protocol).
 On Arch or CachyOS (tested):
 
 ```sh
-sudo pacman -S --needed base-devel git rust python pkgconf libusb libjpeg-turbo
+sudo pacman -S --needed base-devel git rust python pkgconf libusb libjpeg-turbo \
+    nlohmann-json
 sudo pacman -S --needed cuda   # optional: decodes depth on an NVIDIA GPU
 ```
 
-On Ubuntu or Debian (untested):
+On Ubuntu or Debian (tested without a scanner):
 
 ```sh
-sudo apt-get install -y build-essential git pkg-config python3-venv \
-    libusb-1.0-0-dev libturbojpeg0-dev
+sudo apt-get install -y build-essential git pkg-config python3-venv python3-dev \
+    libusb-1.0-0-dev libturbojpeg0-dev nlohmann-json3-dev libxcb-cursor0
 ```
 
-plus Rust 1.88 or newer from [rustup.rs](https://rustup.rs). Distribution
+plus Rust 1.89 or newer from [rustup.rs](https://rustup.rs). Distribution
 packages of Rust are often older than that.
 
 `libusb` is what reaches the POP 4; without it, the app builds without
-scanner support. Without `libturbojpeg`, scans have no colour. Without CUDA,
+scanner support. Without `libturbojpeg` 3 or newer, scans have no colour:
+Ubuntu 24.04 and 26.04 and Debian 13 only have version 2. Without CUDA,
 depth is decoded on the CPU, which is slower.
 
 ### Build and run
@@ -237,4 +239,4 @@ procedure. That is what it takes for another scanner to scan live.
 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before submitting code or captures.
 The repository includes hardware-support and bug-report issue templates, and
-an Ubuntu 24.04 workflow that builds and tests the older C++ app.
+an Ubuntu 24.04 workflow that builds and tests the app and the older C++ one.

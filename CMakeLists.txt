@@ -116,7 +116,7 @@ target_link_libraries(protocol PUBLIC usb decoder)
 # meshes keep the old grey shading from the infrared images.
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
-    pkg_check_modules(TURBOJPEG QUIET libturbojpeg)
+    pkg_check_modules(TURBOJPEG QUIET libturbojpeg>=3.0)
 endif()
 if(TURBOJPEG_FOUND)
     target_compile_definitions(protocol PRIVATE ALL3DSCAN_HAVE_TURBOJPEG=1)
@@ -124,7 +124,7 @@ if(TURBOJPEG_FOUND)
     target_link_libraries(protocol PRIVATE ${TURBOJPEG_LIBRARIES})
     message(STATUS "All3DScan colour texture: ON (libturbojpeg ${TURBOJPEG_VERSION})")
 else()
-    message(STATUS "All3DScan colour texture: OFF (install libturbojpeg for coloured meshes)")
+    message(STATUS "All3DScan colour texture: OFF (install libturbojpeg 3 for coloured meshes)")
 endif()
 
 add_library(pointcloud
@@ -295,7 +295,6 @@ install(
         LICENSE
         README.md
         docs/protocol/RE_NOTES.md
-        docs/protocol/REVOSCAN6_RE.md
         docs/protocol/APK_REVOSCAN_6.0.2.4.md
         docs/protocol/USBCAP_CHECKLIST.md
     DESTINATION ${CMAKE_INSTALL_DOCDIR}
