@@ -10,6 +10,7 @@ use rayon::prelude::*;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ProcessingError {
     InvalidVoxelSize(f32),
+    InvalidShare(f32),
     /// A coordinate is so large, for the voxel size, that voxel keys would collide.
     CoordinateOutOfRange(f32),
 }
@@ -21,6 +22,9 @@ impl fmt::Display for ProcessingError {
                 f,
                 "voxel size must be a positive, finite number of millimetres, got {size}"
             ),
+            Self::InvalidShare(share) => {
+                write!(f, "share must be above 0 and at most 1, got {share}")
+            }
             Self::CoordinateOutOfRange(size) => {
                 write!(f, "a coordinate is too large to sort into {size} mm voxels")
             }
@@ -511,11 +515,11 @@ const SPECKLE_WIDENINGS: u32 = 4;
 /// Both halves of the judgement come from the cloud itself, because how
 /// close its points lie depends on the sensor, the distance and how much it
 /// has been thinned. `radius_mm` is only a starting point: it is doubled
-/// until the typical point has a neighbour, so a cloud sampled more coarsely
-/// than the radius is not simply declared empty. A point is then kept when at
-/// least `share` of the typical count surrounds it.
+/// until the typical point has enough neighbours for `share` of them to tell a
+/// speck, which has only itself, from a point with fewer than most. A point is
+/// then kept when at least `share` of the typical count surrounds it.
 ///
-/// A cloud whose points cannot see each other at any of those radii is
+/// A cloud whose points have too few neighbours at any of those radii is
 /// merely sparse — nothing in it stands out as speckle — and is kept whole.
 pub fn dense_points(
     points: &[Point3<f32>],
@@ -523,6 +527,11 @@ pub fn dense_points(
     share: f32,
 ) -> Result<Vec<u32>, ProcessingError> {
     check_voxel_size(radius_mm)?;
+    if !(share > 0.0 && share <= 1.0) {
+        return Err(ProcessingError::InvalidShare(share)); // NaN too
+    }
+    // A speck has only itself, so two is the lowest count that says anything.
+    let enough = (2.0 / share).max(2.0);
     let mut radius = radius_mm;
     let mut counted = Vec::new();
     let mut typical = 0.0f32;
@@ -535,17 +544,16 @@ pub fn dense_points(
         let middle = counts.len() / 2;
         counts.par_sort_unstable();
         typical = counts[middle] as f32;
-        if typical >= 2.0 {
+        if typical >= enough {
             break;
         }
         radius *= 2.0;
     }
-    if typical < 2.0 {
+    if typical < enough {
         let mut all: Vec<u32> = counted.into_iter().map(|(index, _)| index).collect();
         all.par_sort_unstable();
         return Ok(all);
     }
-    // A speck has only itself, so two is the lowest count that says anything.
     let least = ((typical * share).round() as u32).max(2);
     let mut kept: Vec<u32> = counted
         .into_par_iter()
@@ -1092,6 +1100,29 @@ mod tests {
     }
 
     #[test]
+    fn a_coarse_surface_seen_once_beside_one_seen_twice_is_kept() {
+        // Points 4 mm apart, further than the radius; the left of the wall has
+        // a second look close to the first, so there most points have a
+        // neighbour and to the right none do.
+        let p = |x: f32, y: f32| Point3::new(x, y, 400.0);
+        let mut points = Vec::new();
+        for row in 0..40 {
+            for column in 0..60 {
+                let (x, y) = (column as f32 * 4.0, row as f32 * 4.0);
+                points.push(p(x, y));
+                if column < 35 {
+                    points.push(p(x + 1.0, y + 1.0));
+                }
+            }
+        }
+        let wall = points.len();
+        points.push(p(500.0, 500.0)); // a speck
+        let kept = dense_points(&points, 3.0, 0.2).unwrap();
+        assert_eq!(kept.len(), wall);
+        assert!(!kept.contains(&(wall as u32)));
+    }
+
+    #[test]
     fn a_cloud_too_sparse_to_judge_is_kept_whole() {
         // Points 400 mm apart: even widened, no point sees another, so
         // nothing stands out as speckle and the cloud survives. Throwing it
@@ -1156,6 +1187,13 @@ mod tests {
         );
         assert!(!kept.is_empty() && kept.len() <= frame.points.len());
         assert!(kept.iter().all(|&i| (i as usize) < frame.points.len()));
+    }
+
+    #[test]
+    fn a_bad_share_is_refused() {
+        for share in [0.0, -0.2, 1.5, f32::INFINITY, f32::NAN] {
+            assert!(dense_points(&[p(0.0, 0.0, 400.0)], 3.0, share).is_err());
+        }
     }
 
     #[test]
