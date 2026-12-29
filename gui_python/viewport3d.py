@@ -17,7 +17,9 @@ context is current, so that it looks functions up the way that context was
 made.
 """
 
+import contextlib
 import ctypes
+import gc
 import math
 import os
 import sys
@@ -810,6 +812,21 @@ class PointCloudRenderer:
         self.triangles = 0
 
 
+@contextlib.contextmanager
+def not_collecting():
+    """Holds Python's garbage collector off while Qt draws with an OpenGL
+    context. A collection may destroy closed windows, and destroying their 3D
+    views can leave no context current: the drawing then fails, or crashes
+    inside Qt, which goes on using the context after paintGL() returns."""
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if collecting:
+            gc.enable()
+
+
 class PointCloudView(QOpenGLWidget):
     """The viewport widget: an orbit camera over a PointCloudRenderer."""
 
@@ -933,8 +950,17 @@ class PointCloudView(QOpenGLWidget):
         if self._shown_surface is not None:
             self.renderer.set_surface(*self._shown_surface)
 
+    def grabFramebuffer(self) -> QImage:
+        with not_collecting():
+            return super().grabFramebuffer()
+
+    def resizeEvent(self, event) -> None:
+        with not_collecting():
+            super().resizeEvent(event)
+
     def paintEvent(self, event) -> None:
-        super().paintEvent(event)
+        with not_collecting():
+            super().paintEvent(event)
         # Qt only tells that it could not make a context by never initialising
         # when it had all it needed: a size and a window to draw in.
         if not self.isValid() and not self.size().isEmpty() and self.window().windowHandle():

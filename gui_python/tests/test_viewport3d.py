@@ -7,6 +7,7 @@ Run from the repository root after `maturin develop`:
     .venv/bin/python -m unittest discover -s gui_python/tests
 """
 
+import gc
 import json
 import os
 import subprocess
@@ -321,6 +322,23 @@ class RenderTests(RenderTestCase):
         other._release()
         self.assertIs(QOpenGLContext.currentContext(), mine)
         self.view.doneCurrent()
+
+    def test_nothing_is_collected_while_qt_draws(self):
+        # A closed window collected then can take the context with it.
+        collecting = []
+        draw = self.view.renderer.draw
+
+        def watched(*args):
+            collecting.append(gc.isenabled())
+            draw(*args)
+
+        self.view.renderer.draw = watched
+        self.grab()
+        self.view.resize(300, 200)
+        self.view.repaint()
+        self.assertGreaterEqual(len(collecting), 2)
+        self.assertFalse(any(collecting))
+        self.assertTrue(gc.isenabled())  # and on again afterwards
 
     def test_pyopengl_looks_functions_up_the_way_the_context_was_made(self):
         self.view.makeCurrent()
