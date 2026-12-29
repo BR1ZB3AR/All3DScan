@@ -295,7 +295,6 @@ install(
         LICENSE
         README.md
         docs/protocol/RE_NOTES.md
-        docs/protocol/REVOSCAN6_RE.md
         docs/protocol/APK_REVOSCAN_6.0.2.4.md
         docs/protocol/USBCAP_CHECKLIST.md
     DESTINATION ${CMAKE_INSTALL_DOCDIR}
