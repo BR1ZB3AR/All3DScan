@@ -81,6 +81,7 @@ fn main() {
             .std("c++17")
             .file(hw_cpp.join("src/Pop4SensorStub.cpp"))
             .include(hw_cpp.join("include"))
+            .include(&legacy)
             .compile("all3dscan_pop4");
         rerun_if_changed(&[&hw_cpp, &fusion_cpp, &mesh_cpp, &legacy.join("processing")]);
         return;
